@@ -28,19 +28,11 @@ long_line_behaviour=1
 long_line_column=72
 
 [files]
-current_page=3
-FILE_NAME_0=262;Python;0;EUTF-8;1;1;0;C%3A%5CUsers%5CRobert%5Cprojects%5CLCS%5Cmain.py;0;4
-<<<<<<< HEAD
+current_page=2
+FILE_NAME_0=264;Python;0;EUTF-8;1;1;0;C%3A%5CUsers%5CRobert%5Cprojects%5CLCS%5Cmain.py;0;4
 FILE_NAME_1=1929;Python;0;EUTF-8;1;1;0;C%3A%5CUsers%5CRobert%5Cprojects%5CLCS%5Ccontroller.py;0;4
-FILE_NAME_2=249;Python;0;EUTF-8;1;1;0;C%3A%5CUsers%5CRobert%5Cprojects%5CLCS%5CuserInterface.py;0;4
-FILE_NAME_3=3202;Python;0;EUTF-8;1;1;0;C%3A%5CUsers%5CRobert%5Cprojects%5CLCS%5Cuser_services.py;0;4
+FILE_NAME_2=16239;Python;0;EUTF-8;1;1;0;C%3A%5CUsers%5CRobert%5Cprojects%5CLCS%5CuserInterface.py;0;4
+FILE_NAME_3=2163;Python;0;EUTF-8;1;1;0;C%3A%5CUsers%5CRobert%5Cprojects%5CLCS%5Cuser_services.py;0;4
 FILE_NAME_4=0;Python;0;EUTF-8;1;1;0;C%3A%5CUsers%5CRobert%5Cprojects%5CLCS%5Cricardo_pages.py;0;4
 FILE_NAME_5=0;Python;0;EUTF-8;1;1;0;C%3A%5CUsers%5CRobert%5Cprojects%5CLCS%5Czaquan_systems.py;0;4
 FILE_NAME_6=1042;Python;0;EUTF-8;1;1;0;C%3A%5CUsers%5CRobert%5Cprojects%5CLCS%5Cbook_services.py;0;4
-=======
-FILE_NAME_1=1383;Python;0;EUTF-8;1;1;0;C%3A%5CUsers%5CRobert%5Cprojects%5CLCS%5Ccontroller.py;0;4
-FILE_NAME_2=16681;Python;0;EUTF-8;1;1;0;C%3A%5CUsers%5CRobert%5Cprojects%5CLCS%5CuserInterface.py;0;4
-FILE_NAME_3=228;Python;0;EUTF-8;1;1;0;C%3A%5CUsers%5CRobert%5Cprojects%5CLCS%5Cuser_services.py;0;4
-FILE_NAME_4=0;Python;0;EUTF-8;1;1;0;C%3A%5CUsers%5CRobert%5Cprojects%5CLCS%5Cricardo_pages.py;0;4
-FILE_NAME_5=1042;Python;0;EUTF-8;1;1;0;C%3A%5CUsers%5CRobert%5Cprojects%5CLCS%5Cbook_services.py;0;4
->>>>>>> fcdce1ac9ec5b02c6f38c5300e6215403c926db3
