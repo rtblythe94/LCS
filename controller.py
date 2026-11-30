@@ -1,8 +1,4 @@
 import sys
-import userInterface
-import csv
-from CTkTable import CTkTable
-import sqlite3
 import user_services
 import book_services
 
@@ -10,9 +6,9 @@ class AppController:
 	##initialize
 	def __init__(self, view):
 		self.view = view
+		self.patron_manager = user_services.ManagePatron()
 		self.view.set_controller(self)
 		self.app_state = "login"
-		self.patron_manager = user_services.ManagePatron()
 		self.history = []
 				
 	def run(self):
@@ -22,22 +18,18 @@ class AppController:
 	## login	
 	def login(self, username, password):
 		user = self.patron_manager.verify_login(username, password)
-		
 		if user:
 			self.history.clear()
 			role = (user["user_type"]).strip().lower()
-
 			if role  == "patron":
 				self.navigate("patron_main")
 			elif role  == "librarian":
 				self.navigate("librarian_main")
 			else:
-				self.navigate("dual_usertype")
-			return user
-		
-		self.view.error_popup("Invalid username or password.")
-		return None
-	
+				self.navigate("dual_usertype")		
+		else:
+			self.view.error_popup("Invalid username or password.")
+
 	## logout
 	def logout(self):
 		self.history.clear()
@@ -57,9 +49,31 @@ class AppController:
 			self.app_state = previous_page
 			self.view.switchUI(previous_page)
 
+	## send user query to user_services
+	def search_patrons(self, query):
+		results = self.patron_manager.search_patrons(query)
+		
+		if len(results) <=1:
+			self.view.error_popup("User not found.")
+			return
+		self.view.update_patron_table(results)
+
+	def recover_password(self, email):
+			results = self.patron_manager.find_password(email)
+			if not results:
+				self.view.error_popup("User not found.")
+			else:
+				print(email)
+				
+	def view_patron(self, row):
+		print("Viewing patron:", row)
+
+	def edit_user(self, row):
+		print("Editing patron:", row)
+
+	def delete_user(self, row):
+		print("Deleting patron:", row)	
+				
 	## save data before closing app
 	def exit_app(self):
 		self.view.destroy()
-		
-if __name__ == '__main__':
-    sys.exit(main(sys.argv[1:]))
