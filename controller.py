@@ -1,12 +1,14 @@
 import sys
 import user_services
 import book_services
+from patron_systems import PatronActionService, PatronActionError
 
 class AppController:
 	##initialize
 	def __init__(self, view):
 		self.view = view
 		self.patron_manager = user_services.ManagePatron()
+		self.patron_actions = PatronActionService()
 		self.view.set_controller(self)
 		self.app_state = "login"
 		self.history = []
@@ -83,7 +85,51 @@ class AppController:
 
 	def delete_user(self, row):
 		print("Deleting patron:", row)	
-				
+	
+	def get_unpaid_fines(self):
+		return self.patron_actions.get_unpaid_fines(
+			self.patron_manager.get_active_user()
+		)
+
+	def pay_fine(self, fine_id):
+		try:
+			self.patron_actions.pay_fine(
+				self.patron_manager.get_active_user(), fine_id
+			)
+			self.view.error_popup("Payment recorded successfully.")
+			self.navigate("pay_fines")
+		except PatronActionError as exc:
+			self.view.error_popup(str(exc))
+
+	def search_available_books(self, query):
+		try:
+			return self.patron_actions.available_books(query)
+		except PatronActionError as exc:
+			self.view.error_popup(str(exc))
+			return []
+
+	def place_book_hold(self, title):
+		try:
+			held = self.patron_actions.place_hold(
+				self.patron_manager.get_active_user(), title
+			)
+			self.view.error_popup(f"Your hold for '{held}' was placed.")
+			self.navigate("book_catalog")
+		except PatronActionError as exc:
+			self.view.error_popup(str(exc))
+
+	def view_my_holds(self):
+		holds = self.patron_actions.get_active_holds(
+			self.patron_manager.get_active_user()
+		)
+		if not holds:
+			self.view.error_popup("You do not have any active holds.")
+		else:
+			details = "\n".join(
+				f"{h['id']}: {h['book_title']}" for h in holds
+			)
+			self.view.error_popup("Your active holds:\n" + details)
+
 	## save data before closing app
 	def exit_app(self):
 		self.view.destroy()
