@@ -189,7 +189,10 @@ class ManageUserInterface(ctk.CTk):
 				
 				self.create_table_frame(widget_container)
 				self.search_bar(widget_container)
-
+				add_user_button = self.custom_button(text="Add New User", master_container=widget_container, command=lambda: self.user_popup)
+				add_user_button.configure(width=400, height=40)
+				add_user_button.pack(pady=10)
+				
 				##pin logout button to bottom-right
 				return_button = self.custom_button(text="return", master_container=self,  command=self.controller.return_page)
 				return_button.place(relx=1.0, rely=1.0, anchor="se", x=-10, y=-10)
@@ -339,10 +342,13 @@ class ManageUserInterface(ctk.CTk):
 			case "username_rec":
 				self.create_header("Username Recovery")
 				self.recovery_message(master_container=widget_container)
+				
+				email_box = self.text_bar(master_container=widget_container, placeholder="Email Address")
+				email_box.pack(pady=10)
 
-				text = "Email address"
-				username_box = self.search_bar(widget_container, text)
-				username_box.pack(pady=5)
+				recover_button = self.custom_button(text="Recover Username", master_container=widget_container,
+					command=lambda: self.controller.recover_username(email_box.get()))
+				recover_button.pack(pady=10)
 				
 				##pin return button to bottom-right
 				return_button = self.custom_button(text="return", master_container=self,  command=self.controller.return_page)
@@ -417,43 +423,130 @@ class ManageUserInterface(ctk.CTk):
 	def context_menu(self, event, row):
 	   context_menu = tk.Menu(self, tearoff=0)
 
-	   context_menu.add_command(label="Edit", command=lambda: self.edit_patron_popup(self.patron_table.get(row,0)))
+	   context_menu.add_command(label="Edit", command=lambda: self.user_popup(self.patron_table.get(row,0)))
 	   context_menu.add_command(label="Delete", command=lambda: self.delete_patron_popup(self.patron_table.get(row,0)))
 	   context_menu.tk_popup(event.x_root, event.y_root)
 	   context_menu.grab_release()
 	
 	## 
-	def edit_patron_popup(self, patron_id):
-		patron = self.controller.patron_manager.get_patron(patron_id)
-		if patron is None:
-			self.error_popup("Patron not found.")
-			return
+def user_popup(self, patron_id=None):
 
-		popup = ctk.CTkToplevel(self)
-		popup.title("Edit Patron")
-		popup.geometry("400x550")
-		popup.resizable(False, False)
+    ## determine whether add or edit user
+    if patron_id is None:
+        is_new_user = True
+        popup_title = "Add New User"
+        button_text = "Create User"
 
-		popup.grab_set()
+        patron = {
+            "username": "",
+            "first_name": "",
+            "last_name": "",
+            "patron_phone": "",
+            "email": "",
+            "address": "",
+            "password": "",
+            "user_type": "Patron"
+        }
 
-		ctk.CTkLabel(popup,text="Edit Patron Details",font=("Times New Roman", 24, "bold")).pack(pady=15)
+    else:
+        is_new_user = False
+        popup_title = "Edit User"
+        button_text = "Save Changes"
 
-		fields = {}
+        patron = self.controller.patron_manager.get_patron(patron_id)
 
-		field_data = [
-			("Username", "username"),
-			("First Name", "first_name"),
-			("Last Name", "last_name"),
-			("Phone", "patron_phone"),
-			("Email", "email")]
+        if patron is None:
+            self.error_popup("User not found.")
+            return
 
-		for label, key in field_data:
-			ctk.CTkLabel(popup, text=label, font=("Times New Roman", 14)).pack(pady=(5, 0))
-			entry = ctk.CTkEntry(popup, width=250)
-			entry.insert(0, str(patron[key] or ""))
-			entry.pack(pady=5)
-			fields[key] = entry
-					
+    ## create popup window
+    popup = ctk.CTkToplevel(self)
+    popup.title(popup_title)
+    popup.geometry("400x750")
+    popup.resizable(False, False)
+    popup.grab_set()
+
+    ctk.CTkLabel(
+        popup,
+        text=popup_title,
+        font=("Times New Roman", 24, "bold")
+    ).pack(pady=15)
+
+    fields = {}
+
+    field_data = [
+        ("Username", "username"),
+        ("First Name", "first_name"),
+        ("Last Name", "last_name"),
+        ("Phone", "patron_phone"),
+        ("Email", "email"),
+        ("Address", "address"),
+        ("Password", "password")
+    ]
+
+    for label, key in field_data:
+        ctk.CTkLabel(
+            popup,
+            text=label,
+            font=("Times New Roman", 14)
+        ).pack(pady=(5, 0))
+
+        entry = ctk.CTkEntry(popup, width=250)
+
+        entry.insert(0, str(patron.get(key) or ""))
+
+        if key == "password":
+            entry.configure(show="*")
+
+        entry.pack(pady=5)
+        fields[key] = entry
+
+    ## user type dropdown
+    ctk.CTkLabel(
+        popup,
+        text="User Type",
+        font=("Times New Roman", 14)
+    ).pack(pady=(5, 0))
+
+    user_type = ctk.CTkOptionMenu(
+        popup,
+        values=["Patron", "Librarian", "Patron&Librarian"],
+        width=250
+    )
+
+    user_type.set(patron.get("user_type") or "Patron")
+    user_type.pack(pady=5)
+
+    def save_changes():
+
+        username = fields["username"].get().strip()
+        first_name = fields["first_name"].get().strip()
+        last_name = fields["last_name"].get().strip()
+        phone = fields["patron_phone"].get().strip()
+        email = fields["email"].get().strip()
+        address = fields["address"].get().strip()
+        password = fields["password"].get()
+        role = user_type.get()
+
+        if not all([username, first_name, last_name, email, address, password]):
+            self.error_popup("Please complete all required fields.")
+            return
+
+        if is_new_user:
+            self.controller.patron_manager.add_user(
+                username, first_name, last_name,
+                phone, email, address, password, role
+            )
+        else:
+            ## update existing user
+            self.controller.patron_manager.update_patron(patron_id,username,first_name,last_name,phone,email,address)
+		popup.destroy()
+		self.controller.search_patrons("")
+
+		save_button = self.custom_button(text=button_text,master_container=popup,command=save_changes)
+
+		save_button.pack(pady=20)
+
 		def save_changes():
 			self.controller.patron_manager.update_patron(
 			patron_id,
@@ -461,7 +554,8 @@ class ManageUserInterface(ctk.CTk):
 				fields["first_name"].get().strip(),
 				fields["last_name"].get().strip(),
 				fields["patron_phone"].get().strip(),
-				fields["email"].get().strip()
+				fields["email"].get().strip(),
+				fields["address"].get().strip()
 			)
 			popup.destroy()
 			self.controller.search_patrons("")

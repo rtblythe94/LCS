@@ -58,6 +58,16 @@ class AppController:
 			return
 		self.view.update_patron_table(results)
 
+	##
+	def recover_username(self, email):
+		result = self.patron_manager.find_username(email)
+		if result:
+			username = result[1]
+			self.view.error_popup(f"Your username is: {username}")
+		else:
+			self.view.error_popup("No accoutn found with that email address.")
+			
+	##
 	def recover_password(self, email):
 			results = self.patron_manager.find_password(email)
 			if not results:
