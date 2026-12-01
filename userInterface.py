@@ -121,15 +121,43 @@ class ManageUserInterface(ctk.CTk):
 				##pin return button to bottom-right
 				logout_button = self.custom_button(text="return", master_container=self,  command=self.controller.return_page)
 				logout_button.place(relx=1.0, rely=1.0, anchor="se", x=-10, y=-10)
-				
 
-				## create book dropdown
-				option_list = ["hold book","borrow book"]
-				book_dropdown = self.create_dropdown(option_list, widget_container, text="-- select action --")
+				# System 8: Hold Book
+				search_box = self.text_bar(
+					master_container=widget_container,
+					placeholder="Search books by title"
+				)
+				search_box.pack(pady=10)
+
+				search_button = self.custom_button(
+					text="Search",
+					master_container=widget_container,
+					command=lambda: self.show_available_books(search_box.get())
+				)
+				search_button.pack(pady=10)
 	
-				## insert button for accepting dropdown selection
-				self.dropdown_accept = self.custom_button(text = "accept", master_container=widget_container)
-				self.dropdown_accept.pack(pady=10)
+				self.book_results = ctk.CTkOptionMenu(
+					master=widget_container,
+					values=["Search for a book first"],
+					width=300
+				)
+				self.book_results.pack(pady=10)
+
+				hold_button = self.custom_button(
+					text="Hold Selected Book",
+					master_container=widget_container,
+					command=self.hold_selected_book
+				)
+				hold_button.pack(pady=10)
+				
+				my_holds_button = self.custom_button(
+					text="View My Holds",
+					master_container=widget_container,
+					command=self.controller.view_my_holds
+				)
+				my_holds_button.pack(pady=10)
+
+
 			
 				
 ####################################################################################
@@ -189,7 +217,7 @@ class ManageUserInterface(ctk.CTk):
 				
 				self.create_table_frame(widget_container)
 				self.search_bar(widget_container)
-				add_user_button = self.custom_button(text="Add New User", master_container=widget_container, command=lambda: self.user_popup)
+				add_user_button = self.custom_button(text="Add New User", master_container=widget_container, command=self.user_popup)
 				add_user_button.configure(width=400, height=40)
 				add_user_button.pack(pady=10)
 				
@@ -302,14 +330,45 @@ class ManageUserInterface(ctk.CTk):
 ############## pay fines ###########################################################
 ####################################################################################					
 			case "pay_fines":
-				##create header
 				self.create_title(widget_container)
 				self.create_header("Pay Fines")
-								
-														
-				##pin return button to bottom-right
-				return_button = self.custom_button(text="return", master_container=self,  command=self.controller.return_page)
-				return_button.place(relx=1.0, rely=1.0, anchor="se", x=-10, y=-10)		
+
+				# System 7: Pay a Fine
+				fines = self.controller.get_unpaid_fines()
+
+				if not fines:
+					ctk.CTkLabel(
+						widget_container,
+						text="You have no outstanding fines."
+					).pack(pady=20)
+				else:
+					self.fine_selection = ctk.CTkOptionMenu(
+						master=widget_container,
+						values=[
+							f"{fine['id']} - ${fine['amount']:.2f}"
+							for fine in fines
+						],
+						width=300
+					)
+					self.fine_selection.pack(pady=15)
+
+					pay_button = self.custom_button(
+						text="Pay Selected Fine",
+						master_container=widget_container,
+						command=lambda: self.controller.pay_fine(
+							self.fine_selection.get().split(" - ")[0]
+						)
+					)
+					pay_button.pack(pady=10)
+
+				return_button = self.custom_button(
+					text="return",
+					master_container=self,
+					command=self.controller.return_page
+				)
+				return_button.place(
+					relx=1.0, rely=1.0, anchor="se", x=-10, y=-10
+				)		
 				
 ####################################################################################
 ############## recover email/password pages ########################################
@@ -423,8 +482,10 @@ class ManageUserInterface(ctk.CTk):
 	def context_menu(self, event, row):
 	   context_menu = tk.Menu(self, tearoff=0)
 
-	   context_menu.add_command(label="Edit", command=lambda: self.user_popup(self.patron_table.get(row,0)))
-	   context_menu.add_command(label="Delete", command=lambda: self.delete_patron_popup(self.patron_table.get(row,0)))
+		context_menu.add_command(
+			label="Edit",
+			command=lambda: self.user_popup(self.patron_table.get(row, 0))
+		)	   context_menu.add_command(label="Delete", command=lambda: self.delete_patron_popup(self.patron_table.get(row,0)))
 	   context_menu.tk_popup(event.x_root, event.y_root)
 	   context_menu.grab_release()
 	
@@ -516,8 +577,7 @@ class ManageUserInterface(ctk.CTk):
 		user_type.set(patron.get("user_type") or "Patron")
 		user_type.pack(pady=5)
 
-		def save_changes():
-
+				def save_changes():
 			username = fields["username"].get().strip()
 			first_name = fields["first_name"].get().strip()
 			last_name = fields["last_name"].get().strip()
@@ -525,7 +585,7 @@ class ManageUserInterface(ctk.CTk):
 			email = fields["email"].get().strip()
 			address = fields["address"].get().strip()
 			password = fields["password"].get()
-			ole = user_type.get()
+			role = user_type.get()
 
 			if not all([username, first_name, last_name, email, address, password]):
 				self.error_popup("Please complete all required fields.")
@@ -537,14 +597,20 @@ class ManageUserInterface(ctk.CTk):
 					phone, email, address, password, role
 				)
 			else:
-				## update existing user
-				self.controller.patron_manager.update_patron(patron_id,username,first_name,last_name,phone,email,address)
+				self.controller.patron_manager.update_patron(
+					patron_id, username, first_name, last_name,
+					phone, email, address
+				)
+
 			popup.destroy()
 			self.controller.search_patrons("")
 
-			save_button = self.custom_button(text=button_text,master_container=popup,command=save_changes)
-
-			save_button.pack(pady=20)
+		save_button = self.custom_button(
+			text=button_text,
+			master_container=popup,
+			command=save_changes
+		)
+		save_button.pack(pady=20)
 
 			def save_changes():
 				self.controller.patron_manager.update_patron(
@@ -733,8 +799,30 @@ class ManageUserInterface(ctk.CTk):
 		row_frame.configure(height=40)
 		return row_frame
 	
-	
+		
 ####################################################################################
+
+	def show_available_books(self, query):
+		books = self.controller.search_available_books(query)
+
+		if not books:
+			self.error_popup("No available books found.")
+			return
+
+		self.book_results.configure(
+			values=[book["title"] for book in books]
+		)
+		self.book_results.set(books[0]["title"])
+
+	def hold_selected_book(self):
+		title = self.book_results.get()
+
+		if title == "Search for a book first":
+			self.error_popup("Please search for a book first.")
+			return
+
+		self.controller.place_book_hold(title)
+
 ############## cleanup #############################################################
 ####################################################################################
 
