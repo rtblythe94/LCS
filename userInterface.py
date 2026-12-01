@@ -125,11 +125,43 @@ class ManageUserInterface(ctk.CTk):
 
 				## create book dropdown
 				option_list = ["hold book","borrow book"]
-				book_dropdown = self.create_dropdown(option_list, widget_container, text="-- select action --")
-	
-				## insert button for accepting dropdown selection
-				self.dropdown_accept = self.custom_button(text = "accept", master_container=widget_container)
-				self.dropdown_accept.pack(pady=10)
+
+				# System 8: Hold Book
+				search_box = self.text_bar(
+					master_container=widget_container,
+					placeholder="Search books by title"
+				)
+				search_box.pack(pady=10)
+
+				search_button = self.custom_button(
+					text="Search",
+					master_container=widget_container,
+					command=lambda: self.show_available_books(
+						search_box.get()
+					)
+				)
+				search_button.pack(pady=10)
+
+				hold_button = self.custom_button(
+					text="Hold Selected Book",
+					master_container=widget_container,
+					command=lambda: self.hold_selected_book()
+				)
+				hold_button.pack(pady=10)
+
+				self.book_results = ctk.CTkOptionMenu(
+					master=widget_container,
+					values=["Search for a book first"],
+					width=300
+				)
+				self.book_results.pack(pady=10)
+
+				my_holds_button = self.custom_button(
+					text="View My Holds",
+					master_container=widget_container,
+					command=self.controller.view_my_holds
+				)
+				my_holds_button.pack(pady=10)
 			
 				
 ####################################################################################
