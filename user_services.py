@@ -42,7 +42,9 @@ class ManagePatron:
 			return cursor.rowcount > 0
 						
 	## password recovery
-	def find_password(self, email):	
+	def find_password(self, email):
+		if not email:
+			return None		
 		with self.connect_database() as con:
 			row = con.execute("SELECT id, password, email FROM users WHERE email = ?",
 			(email.strip(),)).fetchone()
@@ -67,7 +69,6 @@ class ManagePatron:
 		with self.connect_database() as con:
 			con.execute(""" INSERT INTO users (username, first_name, last_name, patron_phone, email, address, password, user_type)
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?)""", (username, first_name, last_name, phone, email, address, password, user_type))
-			
 	## verify username/password combo exists
 	def verify_login(self, username, password):
 		with self.connect_database() as con:
