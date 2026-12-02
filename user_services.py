@@ -1,4 +1,9 @@
 import sqlite3
+import smtplib
+import secrets
+import string
+from email.message import EmailMessage
+import userInterface
 
 class ManagePatron:
 	## declare TABLE_HEADERS global variable
@@ -35,12 +40,18 @@ class ManagePatron:
 			return tuple(row) if row else None
 		
 	## update password	
-	def update_password(self, email, new_password):
-		with self.connect_database() as con:
-			cursor = con.execute("UPDATE users SET password = ? WHERE email = ?",
-			(new_password, email.strip()))
-			return cursor.rowcount > 0
-						
+	def update_password(self, new_pw, con_pw):
+		if not self.active_user:
+			return False
+		if new_pw == con_pw:
+			with self.connect_database() as con:
+				cursor = con.execute("UPDATE users SET password = ? WHERE username = ?",
+				(new_pw, self.active_user))
+				con.commit()
+				return cursor.rowcount > 0
+		else:
+			return
+					
 	## password recovery
 	def find_password(self, email):
 		if not email:
@@ -48,15 +59,42 @@ class ManagePatron:
 		with self.connect_database() as con:
 			row = con.execute("SELECT id, password, email FROM users WHERE email = ?",
 			(email.strip(),)).fetchone()
+			self.send_rec_email(email)
+			
 			return tuple(row) if row else None
+		
+	## send recovery email
+	def send_rec_email(self, email):
+			msg = EmailMessage()
+			msg["Subject"] = "Password Recovery Request"
+			msg["From"] =  "rtblythe94@gmail.com"
+			msg["To"] = email
+			msg.set_content(
+				f"This is the LCS automated password recovery system. "
+				f" Your Temporary Password is: {self.temp_rec_pw(email)}\n"
+				f"Please login and change your password as soon as possible.")
+			
+			with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+				server.login("rtblythe94@gmail.com", "twua ecrv ywtd faei")
+				server.send_message(msg)
+
+		
+	## sets new temp password
+	def temp_rec_pw(self, email):
+		temp_pw = ''.join(secrets.choice(string.ascii_letters + string.digits) for _ in range(12))
+		with self.connect_database() as con:
+			con.execute("""UPDATE users SET password = ? WHERE email = ? """,
+			(temp_pw, email))
+			con.commit()
+		return temp_pw
 		
 		
 	## update window opens where username, first name, last name, phone number, email or address can be altered
-	def update_patron(self, patron_id, username, first_name, last_name, phone, email, address):
+	def update_patron(self, patron_id, username, first_name, last_name, phone, email, address, user_type):
 		with self.connect_database() as con:
 			con.execute("""UPDATE users SET username = ?, first_name = ?, last_name = ?,
-			patron_phone = ?, email = ?, address = ? WHERE id = ? """,
-			(username, first_name, last_name, phone, email, address, patron_id))
+			patron_phone = ?, email = ?, address = ?, user_type = ? WHERE id = ? """,
+			(username, first_name, last_name, phone, email, address, user_type, patron_id))
 			con.commit()
 	
 	## delete patron or librarian from the LCS
@@ -88,7 +126,8 @@ class ManagePatron:
 		self.controller.search_patrons("")
 
 		ctk.CTkButton(popup,text="Save Changes",command=save_changes).pack(pady=20)
-		
+	
+
 	def connect_database(self):
 		## open user database
 		users = sqlite3.connect(self.filepath)

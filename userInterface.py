@@ -8,6 +8,7 @@ class ManageUserInterface(ctk.CTk):
 	def __init__(self):
 		### initialize window on app start
 		super().__init__()
+		## maximizes window 100 ms after window creation
 		self.after(100, lambda: self.wm_state("zoomed"))
 		self.controller = None
 		self.title("LCS")
@@ -349,23 +350,26 @@ class ManageUserInterface(ctk.CTk):
 ####################################################################################
 ############## recover email/password pages ########################################
 ####################################################################################	
-			case "recovery":			
-				##pin logout button to bottom-right
-				self.create_header("Account Recovery")
-				return_button = self.custom_button(text="return", master_container=self,  command=self.controller.return_page)
-				return_button.place(relx=1.0, rely=1.0, anchor="se", x=-10, y=-10)
-				
+			case "recovery":
+				self.create_header("Account Recovery")		
+
+				## create Forgot Password button and stack to widget_container
 				forgot_password = self.custom_button(text="Forgot Password", master_container=widget_container, command=lambda: self.controller.navigate("password_rec"))
 				forgot_password.pack(pady=10)
 				
+				## create Forgot Username button and stack to widget_container
 				forgot_username = self.custom_button(text="Forgot Username", master_container=widget_container, command=lambda: self.controller.navigate("username_rec"))
 				forgot_username.pack(pady=10)
 				
+				##pin logout button to bottom-right	
+				return_button = self.custom_button(text="return", master_container=self,  command=self.controller.return_page)
+				return_button.place(relx=1.0, rely=1.0, anchor="se", x=-10, y=-10)
+						
 			case "password_rec":
 				self.create_header("Password Recovery")
 				self.recovery_message(master_container=widget_container)
 
-				email_box = self.text_bar(master_container=widget_container, placeholder="Email addres")
+				email_box = self.text_bar(master_container=widget_container, placeholder="Email Address")
 				email_box.pack(pady=10)
 				recovery_button = self.custom_button(text="Recover Password", master_container=widget_container, command=lambda: self.controller.recover_password(email_box.get()))
 				recovery_button.pack(pady=10)
@@ -388,7 +392,30 @@ class ManageUserInterface(ctk.CTk):
 				##pin return button to bottom-right
 				return_button = self.custom_button(text="return", master_container=self,  command=self.controller.return_page)
 				return_button.place(relx=1.0, rely=1.0, anchor="se", x=-10, y=-10)		
-								
+			
+			case "reset_password":
+				self.create_title(widget_container)
+				open_book = ctk.CTkImage(Image.open("loginOpenBook.jpg"),size=(200,150))
+				open_book_label = ctk.CTkLabel(master=widget_container, image=open_book, text='')
+				open_book_label.pack()
+				
+				## enter new password
+				new_pw_box = self.login_bar("Set new password", widget_container)
+				new_pw_box.pack(pady=5)
+				
+				## password confirm
+				new_pw_con = self.login_bar("Confirm new password", widget_container)
+				new_pw_con.pack(pady=5)
+											
+				##create login button
+				##pack buttons to widget container
+				self.change_pw = self.custom_button(text = "confirm", master_container=widget_container, command=lambda: self.controller.change_pw(new_pw_box.get(), new_pw_con.get()))
+				self.change_pw.pack(pady=10)
+						
+				##pin exit button to bottom-right
+				return_button = self.custom_button(text="return", master_container=self,  command=self.controller.return_page)
+				return_button.place(relx=1.0, rely=1.0, anchor="se", x=-10, y=-10)
+				
 ####################################################################################
 ####################################################################################
 ############## table methods #######################################################
@@ -490,23 +517,15 @@ class ManageUserInterface(ctk.CTk):
 		popup.resizable(False, False)
 		popup.grab_set()
 
-		ctk.CTkLabel(
-			popup,
-			text=popup_title,
-			font=("Times New Roman", 24, "bold")
-		).pack(pady=15)
+		ctk.CTkLabel(popup, text=popup_title, font=("Times New Roman", 24, "bold")).pack(pady=15)
 
 		fields = {}
 
-		field_data = [
-			("Username", "username"),
-			("First Name", "first_name"),
-			("Last Name", "last_name"),
-			("Phone", "patron_phone"),
-			("Email", "email"),
-			("Address", "address"),
-			("Password", "password")]
-
+		field_data = [("Username", "username"),("First Name", "first_name"),("Last Name", "last_name"),
+		("Phone", "patron_phone"),("Email", "email"),("Address", "address")]
+		if is_new_user:
+			field_data.append(("Password", "password"))
+				
 		for label, key in field_data:
 			ctk.CTkLabel(
 				popup,
@@ -541,35 +560,37 @@ class ManageUserInterface(ctk.CTk):
 		user_type.pack(pady=5)
 
 		def save_changes():
-
 			username = fields["username"].get().strip()
 			first_name = fields["first_name"].get().strip()
 			last_name = fields["last_name"].get().strip()
 			phone = fields["patron_phone"].get().strip()
 			email = fields["email"].get().strip()
 			address = fields["address"].get().strip()
-			password = fields["password"].get()
 			role = user_type.get()
 
-			if not all([username, first_name, last_name, email, address, password]):
+			if not all([username, first_name, last_name, email, address]):
 				self.error_popup("Please complete all required fields.")
 				return
 
 			if is_new_user:
+				password = fields["password"].get().strip()
+				if not password:
+					self.error_popup("Please complete all required fields.")
+					return
 				self.controller.patron_manager.add_user(
 					username, first_name, last_name,
 					phone, email, address, password, role
 				)
 			else:
 				## update existing user
-				self.controller.patron_manager.update_patron(patron_id,username,first_name,last_name,phone,email,address)
+				self.controller.patron_manager.update_patron(patron_id,username,first_name,last_name,phone,email,address, role)
 			popup.destroy()
 			self.controller.search_patrons("")
 
 		save_button = self.custom_button(text=button_text,master_container=popup,command=save_changes)
-
 		save_button.pack(pady=20)
-			
+		
+	##
 	def delete_patron_popup(self, patron_id):
 		popup = ctk.CTkToplevel(self)
 		popup.title("Delete Patron")
@@ -580,6 +601,7 @@ class ManageUserInterface(ctk.CTk):
 		
 		ctk.CTkLabel(popup, text="Delete Patron?", font=("Times New Roman", 24, "bold"), text_color="#3f48cc").pack(pady=20)
 		
+		## confirm delete patron
 		def confirm_delete():
 			self.controller.patron_manager.delete_user(patron_id)
 			popup.destroy()
@@ -588,10 +610,12 @@ class ManageUserInterface(ctk.CTk):
 		button_frame = ctk.CTkFrame(popup, fg_color="transparent")
 		button_frame.pack(pady=15)
 		
+		## create and pack cancel button
 		cancel_button = self.custom_button(text="Cancel", master_container=button_frame, command=popup.destroy)
 		cancel_button.configure(width=120, height=35)
 		cancel_button.pack(side="left", padx=10)
 		
+		## create and pack delete button
 		delete_button = self.custom_button(text="Delete", master_container=button_frame, command=confirm_delete)
 		delete_button.configure(width=120, height=35)
 		delete_button.pack(side="left", padx=10)
