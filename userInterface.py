@@ -131,7 +131,42 @@ class ManageUserInterface(ctk.CTk):
 				self.dropdown_accept = self.custom_button(text = "accept", master_container=widget_container)
 				self.dropdown_accept.pack(pady=10)
 			
-				
+				# System 8: Hold Book
+				search_box = self.text_bar(
+					master_container=widget_container,
+					placeholder="Search books by title"
+				)
+				search_box.pack(pady=10)
+
+				search_button = self.custom_button(
+					text="Search",
+					master_container=widget_container,
+					command=lambda: self.show_available_books(
+						search_box.get()
+					)
+				)
+				search_button.pack(pady=10)
+
+				hold_button = self.custom_button(
+					text="Hold Selected Book",
+					master_container=widget_container,
+					command=lambda: self.hold_selected_book()
+				)
+				hold_button.pack(pady=10)
+
+				self.book_results = ctk.CTkOptionMenu(
+					master=widget_container,
+					values=["Search for a book first"],
+					width=300
+				)
+				self.book_results.pack(pady=10)
+
+				my_holds_button = self.custom_button(
+					text="View My Holds",
+					master_container=widget_container,
+					command=self.controller.view_my_holds
+				)
+				my_holds_button.pack(pady=10)				
 ####################################################################################
 ############## librarian main page #################################################
 ####################################################################################	
@@ -189,7 +224,10 @@ class ManageUserInterface(ctk.CTk):
 				
 				self.create_table_frame(widget_container)
 				self.search_bar(widget_container)
-
+				add_user_button = self.custom_button(text="Add New User", master_container=widget_container, command=lambda: self.user_popup())
+				add_user_button.configure(width=400, height=40)
+				add_user_button.pack(pady=10)
+				
 				##pin logout button to bottom-right
 				return_button = self.custom_button(text="return", master_container=self,  command=self.controller.return_page)
 				return_button.place(relx=1.0, rely=1.0, anchor="se", x=-10, y=-10)
@@ -328,7 +366,7 @@ class ManageUserInterface(ctk.CTk):
 				self.recovery_message(master_container=widget_container)
 
 				email_box = self.text_bar(master_container=widget_container, placeholder="Email addres")
-				emal_box.pack(pady=10)
+				email_box.pack(pady=10)
 				recovery_button = self.custom_button(text="Recover Password", master_container=widget_container, command=lambda: self.controller.recover_password(email_box.get()))
 				recovery_button.pack(pady=10)
 				
@@ -339,10 +377,13 @@ class ManageUserInterface(ctk.CTk):
 			case "username_rec":
 				self.create_header("Username Recovery")
 				self.recovery_message(master_container=widget_container)
+				
+				email_box = self.text_bar(master_container=widget_container, placeholder="Email Address")
+				email_box.pack(pady=10)
 
-				text = "Email address"
-				username_box = self.search_bar(widget_container, text)
-				username_box.pack(pady=5)
+				recover_button = self.custom_button(text="Recover Username", master_container=widget_container,
+					command=lambda: self.controller.recover_username(email_box.get()))
+				recover_button.pack(pady=10)
 				
 				##pin return button to bottom-right
 				return_button = self.custom_button(text="return", master_container=self,  command=self.controller.return_page)
@@ -365,7 +406,7 @@ class ManageUserInterface(ctk.CTk):
 
 		# Create table
 		self.patron_table = CTkTable(master=self.table_scroll_frame, row=len(table_data), column=len(headers),
-        values=table_data, header_color="#3f48cc", text_color="#000000", hover_color="#ffef00")
+		values=table_data, header_color="#3f48cc", text_color="#000000", hover_color="#ffef00")
 
 		## bind clicks to each cell
 		for row in range(1, len(table_data)):
@@ -413,75 +454,148 @@ class ManageUserInterface(ctk.CTk):
 
 		self.selected_row = row
    
+	## create right click dropdown menu items for table in "manage_patrons" state
 	def context_menu(self, event, row):
 	   context_menu = tk.Menu(self, tearoff=0)
-	   ## create right click dropdown menu items for table
-	   context_menu.add_command(label="Edit", command=lambda: self.edit_patron_popup(self.patron_table.get(row,0)))
-	   context_menu.add_command(label="Delete", command=lambda: self.controller.delete_user(row))
+
+	   context_menu.add_command(label="Edit", command=lambda: self.user_popup(self.patron_table.get(row,0)))
+	   context_menu.add_command(label="Delete", command=lambda: self.delete_patron_popup(self.patron_table.get(row,0)))
 	   context_menu.tk_popup(event.x_root, event.y_root)
 	   context_menu.grab_release()
-
-	def open_edit_window(self, patron_data):
-		## create popup
-		edit_window = ctk.CTkToplevel(self)
-		edit_window.title("Edit Patron")
-		edit_window.geometry("450x550")
-		edit_window.resizable(False, False)
-		edit_window.transient(self)
-		edit_window.grab_set()
-
-		## header
-		title = ctk.CTkLabel(edit_window, text="Edit Patron", font=("Times New Roman",28 , "bold"), text_color="#3f48cc")
-		title.pack(pady=20)
-
-		## form container
-		form = ctk.CTkFrame(edit_window, fg_color="transparent")
-		form.pack(fill="both", expand=True, padx=30, pady=10)
-
-		## username
-		ctk.CTkLabel(form, text="Username").pack(anchor="w")
-		username_entry = ctk.CTkEntry(form, width=350)
-		username_entry.pack(pady=(5, 15))
-
-		## first name
-		ctk.CTkLabel(form, text="First Name").pack(anchor="w")
-		firstname_entry = ctk.CTkEntry(form, width=350)
-		firstname_entry.pack(pady=(5, 15))
-
-		## last name
-		ctk.CTkLabel(form, text="Last Name").pack(anchor="w")
-		lastname_entry = ctk.CTkEntry(form, width=350)
-		astname_entry.pack(pady=(5, 15))
-
-		## phone
-		ctk.CTkLabel(form, text="Phone Number").pack(anchor="w")
-		phone_entry = ctk.CTkEntry(form, width=350)
-		phone_entry.pack(pady=(5, 15))
-
-		## email
-		ctk.CTkLabel(form, text="Email Address").pack(anchor="w")
-		email_entry = ctk.CTkEntry(form, width=350)
-		email_entry.pack(pady=(5, 15))
-
 	
-		username_entry.insert(0, patron_data["username"])
-		firstname_entry.insert(0, patron_data["first_name"])
-		lastname_entry.insert(0, patron_data["last_name"])
-		phone_entry.insert(0, patron_data["patron_phone"])
-		email_entry.insert(0, patron_data["email"])
+	## add user popup
+	def user_popup(self, patron_id=None):
+	## determine whether add or edit user
+		if patron_id is None:
+			is_new_user = True
+			popup_title = "Add New User"
+			button_text = "Create User"
+			patron = {"username": "","first_name": "","last_name": "","patron_phone": "","email": "","address": "","password": "","user_type": "Patron"}
 
-		## buttons
-		button_frame = ctk.CTkFrame(edit_window, fg_color="transparent")
-		button_frame.pack(pady=20)
+		else:
+			is_new_user = False
+			popup_title = "Edit User"
+			button_text = "Save Changes"
 
-		cancel_button = self.custom_button("Cancel", button_frame, command=edit_window.destroy)
+			patron = self.controller.patron_manager.get_patron(patron_id)
+
+			if patron is None:
+				self.error_popup("User not found.")
+				return
+
+		## create popup window
+		popup = ctk.CTkToplevel(self)
+		popup.title(popup_title)
+		popup.geometry("400x750")
+		popup.resizable(False, False)
+		popup.grab_set()
+
+		ctk.CTkLabel(
+			popup,
+			text=popup_title,
+			font=("Times New Roman", 24, "bold")
+		).pack(pady=15)
+
+		fields = {}
+
+		field_data = [
+			("Username", "username"),
+			("First Name", "first_name"),
+			("Last Name", "last_name"),
+			("Phone", "patron_phone"),
+			("Email", "email"),
+			("Address", "address"),
+			("Password", "password")]
+
+		for label, key in field_data:
+			ctk.CTkLabel(
+				popup,
+				text=label,
+				font=("Times New Roman", 14)
+			).pack(pady=(5, 0))
+
+			entry = ctk.CTkEntry(popup, width=250)
+
+			entry.insert(0, str(patron.get(key) or ""))
+
+			if key == "password":
+				entry.configure(show="*")
+
+			entry.pack(pady=5)
+			fields[key] = entry
+
+		## user type dropdown
+		ctk.CTkLabel(
+			popup,
+			text="User Type",
+			font=("Times New Roman", 14)
+		).pack(pady=(5, 0))
+
+		user_type = ctk.CTkOptionMenu(
+			popup,
+			values=["Patron", "Librarian", "Patron&Librarian"],
+			width=250
+		)
+
+		user_type.set(patron.get("user_type") or "Patron")
+		user_type.pack(pady=5)
+
+		def save_changes():
+
+			username = fields["username"].get().strip()
+			first_name = fields["first_name"].get().strip()
+			last_name = fields["last_name"].get().strip()
+			phone = fields["patron_phone"].get().strip()
+			email = fields["email"].get().strip()
+			address = fields["address"].get().strip()
+			password = fields["password"].get()
+			role = user_type.get()
+
+			if not all([username, first_name, last_name, email, address, password]):
+				self.error_popup("Please complete all required fields.")
+				return
+
+			if is_new_user:
+				self.controller.patron_manager.add_user(
+					username, first_name, last_name,
+					phone, email, address, password, role
+				)
+			else:
+				## update existing user
+				self.controller.patron_manager.update_patron(patron_id,username,first_name,last_name,phone,email,address)
+			popup.destroy()
+			self.controller.search_patrons("")
+
+		save_button = self.custom_button(text=button_text,master_container=popup,command=save_changes)
+
+		save_button.pack(pady=20)
+			
+	def delete_patron_popup(self, patron_id):
+		popup = ctk.CTkToplevel(self)
+		popup.title("Delete Patron")
+		popup.geometry("350x200")
+		popup.resizable(False, False)
+		popup.transient(self)
+		popup.grab_set()
+		
+		ctk.CTkLabel(popup, text="Delete Patron?", font=("Times New Roman", 24, "bold"), text_color="#3f48cc").pack(pady=20)
+		
+		def confirm_delete():
+			self.controller.patron_manager.delete_user(patron_id)
+			popup.destroy()
+			self.controller.search_patrons("")
+		
+		button_frame = ctk.CTkFrame(popup, fg_color="transparent")
+		button_frame.pack(pady=15)
+		
+		cancel_button = self.custom_button(text="Cancel", master_container=button_frame, command=popup.destroy)
+		cancel_button.configure(width=120, height=35)
 		cancel_button.pack(side="left", padx=10)
-
-		save_button = self.custom_button("Save Changes",button_frame,command=lambda: self.controller.update_patron(
-            patron_data["id"],username_entry.get(),firstname_entry.get(),lastname_entry.get(),
-            phone_entry.get(),email_entry.get(),edit_window))
-		save_button.pack(side="left", padx=10)   
-    
+		
+		delete_button = self.custom_button(text="Delete", master_container=button_frame, command=confirm_delete)
+		delete_button.configure(width=120, height=35)
+		delete_button.pack(side="left", padx=10)
+		
 ####################################################################################
 ####################################################################################
 ############## generators/widgets ##################################################

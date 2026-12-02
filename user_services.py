@@ -17,12 +17,14 @@ class ManagePatron:
 			rows = [list(row) for row in results]
 			return [self.TABLE_HEADERS] + rows
 
+
 	def get_patron(self, patron_id):
 		with self.connect_database() as con:
 			row = con.execute("""SELECT id, username, first_name, last_name,
-                   patron_phone, emailFROM usersWHERE id = ?""", (patron_id,)).fetchone()
+                   patron_phone, email, address FROM users WHERE id = ?""", (patron_id,)).fetchone()
 		return dict(row) if row else None
-
+	
+	## recover username 
 	def find_username(self, email):
 		if not email:
 			return None
@@ -31,63 +33,53 @@ class ManagePatron:
 			row = con.execute("SELECT id, username, email FROM users WHERE email = ?",
 			(email.strip(),)).fetchone()
 			return tuple(row) if row else None
-			
-	def find_password(self, email):
-		if not email:
-			return None
-			
+		
+	## update password	
+	def update_password(self, email, new_password):
+		with self.connect_database() as con:
+			cursor = con.execute("UPDATE users SET password = ? WHERE email = ?",
+			(new_password, email.strip()))
+			return cursor.rowcount > 0
+						
+	## password recovery
+	def find_password(self, email):	
 		with self.connect_database() as con:
 			row = con.execute("SELECT id, password, email FROM users WHERE email = ?",
 			(email.strip(),)).fetchone()
 			return tuple(row) if row else None
-			
-	def update_patron(self, patron_id, username, first_name, last_name, phone, email):
+		
+		
+	## update window opens where username, first name, last name, phone number, email or address can be altered
+	def update_patron(self, patron_id, username, first_name, last_name, phone, email, address):
 		with self.connect_database() as con:
 			con.execute("""UPDATE users SET username = ?, first_name = ?, last_name = ?,
-			patron_phone = ?, email = ? WHERE id = ? """,
-			(username, first_name, last_name, phone, email, patron_id))
+			patron_phone = ?, email = ?, address = ? WHERE id = ? """,
+			(username, first_name, last_name, phone, email, address, patron_id))
 			con.commit()
-
+	
+	## delete patron or librarian from the LCS
+	def delete_user(self, patron_id):
+		with self.connect_database() as con:
+			con.execute("DELETE FROM users WHERE id = ?", (patron_id,))
+		
+	## add user
+	def add_user(self, username, first_name, last_name, phone, email, address, password, user_type):
+		with self.connect_database() as con:
+			con.execute(""" INSERT INTO users (username, first_name, last_name, patron_phone, email, address, password, user_type)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?)""", (username, first_name, last_name, phone, email, address, password, user_type))
+			
+	## verify username/password combo exists
 	def verify_login(self, username, password):
 		with self.connect_database() as con:
 			user = con.execute("SELECT * FROM users WHERE username = ? AND password = ?",
 			(username, password)).fetchone()
 		if user:
+			## sets active_user to username provided
 			self.active_user = user["username"]
 			return dict(user)							
 		return None
 
-	def edit_patron_popup(self, patron_id):
-		patron = self.controller.patron_manager.get_patron(patron_id)
-		if patron is None:
-			self.error_popup("Patron not found.")
-			return
-
-		popup = ctk.CTkToplevel(self)
-		popup.title("Edit Patron")
-		popup.geometry("400x450")
-		popup.resizable(False, False)
-
-		popup.grab_set()
-
-		ctk.CTkLabel(popup,text="Edit Patron Details",font=("Times New Roman", 24, "bold")).pack(pady=15)
-
-		fields = {}
-
-		field_data = [
-			("Username", "username"),
-			("First Name", "first_name"),
-			("Last Name", "last_name"),
-			("Phone", "patron_phone"),
-			("Email", "email")]
-
-		for label, key in field_data:
-			ctk.CTkLabel(popup, text=label, font=("Times New Roman", 14)).pack(pady=(5, 0))
-			entry = ctk.CTkEntry(popup, width=250)
-			entry.insert(0, str(patron[key] or ""))
-			entry.pack(pady=5)
-			fields[key] = entry
-
+	## button for editing users popup window 
 	def save_changes():
 		self.controller.patron_manager.update_patron(patron_id,fields["username"].get().strip(),fields["first_name"].get().strip(),
 		fields["last_name"].get().strip(),fields["patron_phone"].get().strip(),fields["email"].get().strip())
